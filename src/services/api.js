@@ -485,8 +485,21 @@ export const merchantAPI = {
   // giveawayCode is optional; the server generates one when it's null
   createGiveaway: (
     merchantId,
-    {name, description, currency, pointsPerCurrencyUnit, pointsPerCustomer, maxBeneficiaries, giveawayCode, redeemableMerchantIds},
+    {
+      name,
+      description,
+      currency,
+      pointsPerCurrencyUnit,
+      pointsPerCustomer,
+      maxBeneficiaries,
+      giveawayCode,
+      redeemableMerchantIds,
+      expirationDays,
+    },
   ) =>
+    // With an expiry, expiration_type is FIXED_DAYS and expiration_days holds the
+    // number of days; without one, expiration_type is NEVER. expiration_type must
+    // never be null: the API answers "Input should be a valid string".
     merchantRequest(merchantId, '/merchant/giveaways', {
       method: 'POST',
       body: JSON.stringify({
@@ -498,7 +511,9 @@ export const merchantAPI = {
         max_beneficiaries: maxBeneficiaries,
         giveaway_code: giveawayCode || null,
         redeemable_merchant_ids: redeemableMerchantIds,
-        expiration_type: 'NEVER',
+        ...(expirationDays
+          ? {expiration_type: 'FIXED_DAYS', expiration_days: expirationDays}
+          : {expiration_type: 'NEVER'}),
         redemption_mode: 'PRIVATE',
       }),
     }),
