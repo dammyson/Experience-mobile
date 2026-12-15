@@ -88,3 +88,23 @@ describe('giveaways and profile', () => {
     });
   });
 });
+
+describe('customer lookup', () => {
+  const {readLookupCustomer, readSpendableHere} = require('../src/utilities/merchantData');
+
+  it('keeps the points the customer can spend at this business', () => {
+    const customer = readLookupCustomer({
+      customer: {id: 'c1', first_name: 'Ada'},
+      programs: [],
+      spendable_here: {points: 55, estimated_value: 27.5, currency: 'NGN', programs: []},
+    });
+    expect(customer.id).toBe('c1');
+    expect(readSpendableHere(customer)).toEqual({points: 55, value: 27.5});
+  });
+
+  it('works with older responses that have no spendable_here', () => {
+    const customer = readLookupCustomer({customer: {id: 'c1'}});
+    expect(readSpendableHere(customer)).toBeNull();
+    expect(readLookupCustomer({customer: {}})).toBeNull();
+  });
+});

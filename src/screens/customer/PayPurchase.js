@@ -17,7 +17,7 @@ import {theme} from '../../theme/colors';
 import {textStyles} from '../../theme/typography';
 import {spacing, radius} from '../../theme/spacing';
 import {customerAPI} from '../../services/api';
-import {getDashboard} from '../../actions/customerActions';
+import {getDashboard, getTransactions, invalidateDashboardCache} from '../../actions/customerActions';
 import useRequest from '../../utilities/useRequest';
 import {formatMoney} from '../../utilities/merchantActivity';
 import {getSpendableSummary} from '../../utilities/spendable';
@@ -49,8 +49,10 @@ const PayPurchase = () => {
     try {
       await customerAPI.payWithPoints(merchantId, purchase.id);
       setPaid(true);
-      // Points balance on Home changes after paying
-      dispatch(getDashboard()).catch(() => {});
+      // The balance on Home and Wallet changes after paying; drop the cached copy so it isn't shown again
+      await dispatch(invalidateDashboardCache());
+      dispatch(getDashboard(true)).catch(() => {});
+      dispatch(getTransactions(true)).catch(() => {});
     } catch (err) {
       setError(err?.message || 'Payment failed');
     } finally {

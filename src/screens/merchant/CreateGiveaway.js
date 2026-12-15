@@ -98,7 +98,7 @@ const CreateGiveaway = () => {
             ...common,
             currency,
             pointsPerCurrencyUnit: earn,
-            redeemableMerchantIds: [String(merchantId), ...otherMerchantIds],
+            redeemableMerchantIds: [merchantId, ...otherMerchantIds].filter(Boolean).map(String),
           });
       const giveaway = readGiveaway(response.data);
       navigation.replace('Giveaway', {giveawayId: giveaway.id, name: name.trim(), initial: response.data});

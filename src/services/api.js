@@ -527,11 +527,12 @@ export const merchantAPI = {
 
   getPromos: merchantId => merchantRequest(merchantId, '/merchant/promos', {method: 'GET'}),
 
-  // TODO: confirm promo fields with the backend; only status ACTIVE is documented.
-  createPromo: (merchantId, {title, description, status}) =>
+  // starts_at and ends_at (ISO strings) are required. Only one promo can be ACTIVE at a
+  // time; the server answers 400 naming the one already running.
+  createPromo: (merchantId, {title, description, status, starts_at, ends_at, paused_at}) =>
     merchantRequest(merchantId, '/merchant/promos', {
       method: 'POST',
-      body: JSON.stringify({title, description, status}),
+      body: JSON.stringify({title, description, status, starts_at, ends_at, ...(paused_at ? {paused_at} : {})}),
     }),
 
   updatePromo: (merchantId, promoId, changes) =>

@@ -7,12 +7,13 @@ import {merchantAPI} from '../../services/api';
 import {
   IDENTIFIERS,
   readLookupCustomer,
+  readSpendableHere,
   customerName,
   maskEmail,
   maskPhone,
   isNoMatch,
 } from '../../utilities/merchantData';
-import {initials} from '../../utilities/format';
+import {formatNaira, formatPts, initials} from '../../utilities/format';
 import {colors, type, radii} from '../../theme/tokens';
 
 /**
@@ -25,6 +26,7 @@ import {colors, type, radii} from '../../theme/tokens';
 export const FoundCustomerCard = ({customer, children}) => {
   const name = customerName(customer);
   const memberId = customer.merchant_customer_id ?? customer.member_id;
+  const spendable = readSpendableHere(customer);
   return (
     <View style={styles.found}>
       <View style={styles.foundTop}>
@@ -44,6 +46,10 @@ export const FoundCustomerCard = ({customer, children}) => {
           customer.email && {label: 'Email', value: maskEmail(customer.email)},
           customer.phone_number && {label: 'Phone', value: maskPhone(customer.phone_number)},
           memberId && {label: 'Your member ID', value: memberId},
+          spendable && {
+            label: 'Can spend here',
+            value: `${formatPts(spendable.points)}${spendable.value ? ` (≈ ${formatNaira(spendable.value)})` : ''}`,
+          },
         ]}
       />
       {!!children && <View style={styles.foundActions}>{children}</View>}

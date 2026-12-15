@@ -87,13 +87,17 @@ const Wallet = () => {
   // Pick up a new wallet or balance after transfers / identity verification
   const hasFocused = useRef(false);
   const {reload: reloadWallet} = wallet;
+  const {refresh: refreshPoints} = pointsReq;
   useFocusEffect(
     useCallback(() => {
       if (hasFocused.current) {
         reloadWallet();
+        // Payments made elsewhere change the points total and activity shown here
+        refreshPoints();
+        loadTransactions();
       }
       hasFocused.current = true;
-    }, [reloadWallet]),
+    }, [reloadWallet, refreshPoints, loadTransactions]),
   );
 
   const names = useMemo(() => buildNameLookup(pointsReq.data), [pointsReq.data]);

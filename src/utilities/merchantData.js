@@ -74,9 +74,23 @@ export const programTag = (program, balance) => {
 
 // ── Customers ──────────────────────────────────────────────────────────────
 
+// GET /merchant/customers/lookup → {customer, programs, spendable_here}. spendable_here is every
+// point the customer can spend at this business, including other merchants' programs that list it.
 export const readLookupCustomer = data => {
   const customer = data?.customer ?? data;
-  return customer?.id ? customer : null;
+  if (!customer?.id) {
+    return null;
+  }
+  return data?.spendable_here ? {...customer, spendable_here: data.spendable_here} : customer;
+};
+
+/** {points, value} the customer can spend here, or null when the lookup didn't say. */
+export const readSpendableHere = customer => {
+  const s = customer?.spendable_here;
+  if (!s || s.points == null) {
+    return null;
+  }
+  return {points: Number(s.points) || 0, value: s.estimated_value != null ? Number(s.estimated_value) : null};
 };
 
 export const customerName = customer =>
