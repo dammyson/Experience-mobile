@@ -81,10 +81,39 @@ describe('giveaways and profile', () => {
     });
   });
 
+  it('reads a closed giveaway however the API marks it', () => {
+    expect(readGiveaway({status: 'closed'}).active).toBe(false);
+    expect(readGiveaway({status: 'CANCELLED'}).active).toBe(false);
+    expect(readGiveaway({status: 'ACTIVE', is_active: false}).active).toBe(false);
+    expect(readGiveaway({active: false}).active).toBe(false);
+    expect(readGiveaway({closed_at: '2026-11-21T10:00:00Z'}).active).toBe(false);
+    expect(readGiveaway({status: 'ACTIVE', is_active: true}).active).toBe(true);
+  });
+
   it('reads verification from the merchant profile', () => {
     expect(readMerchantProfile({merchant: {name: 'Kopi House', verification_status: 'VERIFIED'}})).toMatchObject({
       name: 'Kopi House',
       verified: true,
     });
+  });
+});
+
+describe('customer lookup', () => {
+  const {readLookupCustomer, readSpendableHere} = require('../src/utilities/merchantData');
+
+  it('keeps the points the customer can spend at this business', () => {
+    const customer = readLookupCustomer({
+      customer: {id: 'c1', first_name: 'Ada'},
+      programs: [],
+      spendable_here: {points: 55, estimated_value: 27.5, currency: 'NGN', programs: []},
+    });
+    expect(customer.id).toBe('c1');
+    expect(readSpendableHere(customer)).toEqual({points: 55, value: 27.5});
+  });
+
+  it('works with older responses that have no spendable_here', () => {
+    const customer = readLookupCustomer({customer: {id: 'c1'}});
+    expect(readSpendableHere(customer)).toBeNull();
+    expect(readLookupCustomer({customer: {}})).toBeNull();
   });
 });

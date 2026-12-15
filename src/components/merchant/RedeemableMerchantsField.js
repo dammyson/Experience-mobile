@@ -23,9 +23,11 @@ const RedeemableMerchantsField = ({merchantId, businessName, value, onChange}) =
   const directory = useRequest(() => merchantAPI.listMerchants(), []);
 
   const options = useMemo(() => {
+    // Only real merchants from the directory can be picked, so no made-up ids reach the API
     const others = toList(directory.data, 'merchants')
+      .filter(m => getMerchantId(m))
       .map(m => ({id: String(getMerchantId(m)), label: getMerchantName(m)}))
-      .filter(m => m.id && m.id !== String(merchantId));
+      .filter(m => m.id !== String(merchantId));
     return [{id: String(merchantId), label: `${businessName} (you)`, disabled: true}, ...others];
   }, [directory.data, merchantId, businessName]);
 

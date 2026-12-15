@@ -19,6 +19,7 @@ import {
 } from '../../utilities/merchantData';
 import {formatPts} from '../../utilities/format';
 import {colors, type, radii, layout} from '../../theme/tokens';
+import {formatRun} from '../../utilities/promoSchedule';
 
 const SmallButton = ({label, onPress, accessibilityLabel, children}) => (
   <TouchableOpacity
@@ -67,8 +68,14 @@ const Promotions = () => {
     if (toggling.current.has(promo.id)) {
       return;
     }
-    toggling.current.add(promo.id);
     const next = isPromoActive(promo) ? PROMO_INACTIVE : PROMO_ACTIVE;
+    // Promotions made before dates were required can't be activated until they have them.
+    if (next === PROMO_ACTIVE && !(promo.starts_at && promo.ends_at)) {
+      showMessage({message: 'Set when this promotion runs, then activate it.', type: 'info'});
+      navigation.navigate('PromoForm', {promo});
+      return;
+    }
+    toggling.current.add(promo.id);
     try {
       await merchantAPI.updatePromo(merchantId, promo.id, {status: next});
       showMessage({message: next === PROMO_ACTIVE ? 'Promotion activated' : 'Promotion paused', type: 'success'});
@@ -151,6 +158,9 @@ const Promotions = () => {
                           {promo.description}
                         </Text>
                       )}
+                      <Text style={styles.promoDesc}>
+                        {promo.starts_at && promo.ends_at ? formatRun(promo.starts_at, promo.ends_at) : 'No dates set'}
+                      </Text>
                     </View>
                     <View style={[styles.status, active ? styles.statusOn : styles.statusOff]}>
                       <Text style={[styles.statusText, {color: active ? colors.successText : colors.textSecondary}]}>

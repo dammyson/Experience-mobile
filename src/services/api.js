@@ -485,8 +485,21 @@ export const merchantAPI = {
   // giveawayCode is optional; the server generates one when it's null
   createGiveaway: (
     merchantId,
-    {name, description, currency, pointsPerCurrencyUnit, pointsPerCustomer, maxBeneficiaries, giveawayCode, redeemableMerchantIds},
+    {
+      name,
+      description,
+      currency,
+      pointsPerCurrencyUnit,
+      pointsPerCustomer,
+      maxBeneficiaries,
+      giveawayCode,
+      redeemableMerchantIds,
+      expirationDays,
+    },
   ) =>
+    // With an expiry, expiration_type is FIXED_DAYS and expiration_days holds the
+    // number of days; without one, expiration_type is NEVER. expiration_type must
+    // never be null: the API answers "Input should be a valid string".
     merchantRequest(merchantId, '/merchant/giveaways', {
       method: 'POST',
       body: JSON.stringify({
@@ -498,7 +511,9 @@ export const merchantAPI = {
         max_beneficiaries: maxBeneficiaries,
         giveaway_code: giveawayCode || null,
         redeemable_merchant_ids: redeemableMerchantIds,
-        expiration_type: 'NEVER',
+        ...(expirationDays
+          ? {expiration_type: 'FIXED_DAYS', expiration_days: expirationDays}
+          : {expiration_type: 'NEVER'}),
         redemption_mode: 'PRIVATE',
       }),
     }),
@@ -527,11 +542,12 @@ export const merchantAPI = {
 
   getPromos: merchantId => merchantRequest(merchantId, '/merchant/promos', {method: 'GET'}),
 
-  // TODO: confirm promo fields with the backend; only status ACTIVE is documented.
-  createPromo: (merchantId, {title, description, status}) =>
+  // starts_at and ends_at (ISO strings) are required. Only one promo can be ACTIVE at a
+  // time; the server answers 400 naming the one already running.
+  createPromo: (merchantId, {title, description, status, starts_at, ends_at, paused_at}) =>
     merchantRequest(merchantId, '/merchant/promos', {
       method: 'POST',
-      body: JSON.stringify({title, description, status}),
+      body: JSON.stringify({title, description, status, starts_at, ends_at, ...(paused_at ? {paused_at} : {})}),
     }),
 
   updatePromo: (merchantId, promoId, changes) =>

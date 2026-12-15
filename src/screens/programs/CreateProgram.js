@@ -21,6 +21,8 @@ import {formatNaira} from '../../utilities/format';
 import {colors, type, radii} from '../../theme/tokens';
 
 const CAPS = [25, 50, 75, 100];
+// Smallest prepaid funding the API accepts (MIN_PROGRAM_FUNDING on the server)
+export const MIN_FUNDING = 100;
 const LABEL_WIDTH = 112;
 
 const EXPLAIN = {
@@ -73,10 +75,15 @@ const CreateProgram = () => {
   const pointValue = parseAmount(valueText);
   const available = wallet?.available_balance != null ? Number(wallet.available_balance) : null;
   const overFunding = prepaid && available != null && funding > available;
+  const underFunding = prepaid && funding > 0 && funding < MIN_FUNDING;
+  // Share of every ₦1 spent that comes back as points value; above 100% the customer gets back more than they spend
+  const giveBack = earn * pointValue;
+  const tooGenerous = giveBack > 1;
 
-  const redeemableIds = [String(merchantId), ...otherMerchantIds];
+  const redeemableIds = [merchantId, ...otherMerchantIds].filter(Boolean).map(String);
 
-  const step1Valid = !!name.trim() && earn > 0 && pointValue > 0 && (!prepaid || funding > 0);
+  const step1Valid =
+    !!name.trim() && earn > 0 && pointValue > 0 && !tooGenerous && (!prepaid || funding >= MIN_FUNDING);
 
   const handleCreate = async () => {
     setError('');
@@ -222,8 +229,14 @@ const CreateProgram = () => {
             placeholder="₦0"
             keyboardType="decimal-pad"
             strong
-            valid={funding > 0}
-            error={overFunding ? `More than your wallet balance (${formatNaira(available)}).` : undefined}
+            valid={funding >= MIN_FUNDING}
+            error={
+              underFunding
+                ? `Fund it with at least ${formatNaira(MIN_FUNDING)}.`
+                : overFunding
+                  ? `More than your wallet balance (${formatNaira(available)}).`
+                  : undefined
+            }
           />
         )}
         <InlineField
@@ -232,6 +245,11 @@ const CreateProgram = () => {
           value={earnText}
           onChangeText={text => setEarnText(text.replace(/[^\d.]/g, ''))}
           keyboardType="decimal-pad"
+          error={
+            tooGenerous
+              ? `Customers would get back ${Math.round(giveBack * 100)}% of what they spend. Lower this or the point value.`
+              : undefined
+          }
           info="How many points a customer earns for every ₦1 they spend. E.g. 0.1 means 1 point per ₦10, so a ₦5,000 purchase earns 500 points."
         />
         <InlineField
